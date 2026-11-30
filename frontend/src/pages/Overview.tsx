@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { api, type DemoUser } from '../api'
+import { api, downloadReport, type DemoUser } from '../api'
 import type { Batch, Forecast, Transfer } from '../types'
-import { Badge, Card, Empty, label, Loading, PageHeader } from '../ui'
+import { Badge, Button, Card, Empty, errMsg, label, Loading, PageHeader, useToast } from '../ui'
 
 const TODO = ['donor_approve', 'accept', 'mark_preparing', 'mark_ready', 'dispatch', 'mark_arrived', 'receive']
 const TODO_TEXT: Record<string, string> = { donor_approve: 'Approve request', accept: 'Accept offer', mark_preparing: 'Start preparing', mark_ready: 'Mark ready', dispatch: 'Dispatch', mark_arrived: 'Record arrival', receive: 'Confirm receipt' }
 
 export default function Overview() {
+  const toast = useToast()
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<DemoUser>('/me') })
   const pharm = me.data?.role === 'pharmacist'
   const f = useQuery({ queryKey: ['forecasts'], queryFn: () => api<Forecast[]>('/forecasts'), enabled: !!me.data?.facility_id })
@@ -25,7 +26,8 @@ export default function Overview() {
   const openDrafts = (drafts.data ?? []).filter(d => d.status === 'draft').length
   return (
     <div>
-      <PageHeader title="Overview" subtitle={`${me.data?.facility_name ?? ''} · what needs attention today`} />
+      <PageHeader title="Overview" subtitle={`${me.data?.facility_name ?? ''} · what needs attention today`}
+        right={me.data?.facility_id && <Button variant="secondary" onClick={() => downloadReport().then(() => toast('Report downloaded (simulated data)')).catch(e => toast(errMsg(e), 'err'))}>Download report (CSV)</Button>} />
       {(f.isLoading || t.isLoading) && <Loading />}
       {me.data?.facility_id && (
         <div className="mb-6 grid gap-4 md:grid-cols-2">

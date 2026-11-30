@@ -4,6 +4,7 @@ import uuid
 from datetime import date, datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -393,6 +394,15 @@ def agent_run_one(rid: uuid.UUID, u=Depends(actor), db=Depends(get_db)):
     if r is None or r.facility_id != u.facility_id:
         raise NotFound("Run not found.")
     return ag.view(r)
+
+
+@router.get("/reports/facility.csv")
+def facility_report(u=Depends(actor), db=Depends(get_db)):
+    """CSV for the signed-in facility only. Read-only; every cell is escaped against formula injection."""
+    from app.modules.reports import service as rep
+    body = rep.to_csv(rep.build_rows(db, u))
+    return Response(body, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="medbridge-facility-report-simulated.csv"'})
 
 
 @router.get("/stock-plan/example")

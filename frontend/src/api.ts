@@ -19,6 +19,17 @@ export function setUser(email: string | null) {
   if (email) localStorage.setItem('demoUser', email); else localStorage.removeItem('demoUser')
 }
 
+export async function downloadReport(): Promise<void> {
+  const headers: Record<string, string> = {}
+  if (currentUser) headers['X-Demo-User'] = currentUser
+  const res = await fetch('/api/v1/reports/facility.csv', { headers })
+  if (!res.ok) throw new ApiError('error', 'The report could not be created.', res.status)
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url; a.download = 'medbridge-facility-report-simulated.csv'; a.click()
+  URL.revokeObjectURL(url)
+}
+
 export async function api<T>(path: string, opts: { method?: string; body?: unknown; idem?: string } = {}): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (currentUser) headers['X-Demo-User'] = currentUser
