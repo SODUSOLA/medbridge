@@ -25,7 +25,7 @@ Transfers carry a `fulfilment_stage` (preparing, ready_for_pickup, arrived) and 
 ## Architecture
 - `backend/`: FastAPI, SQLAlchemy 2, Postgres 16. Modules under `backend/app/modules/` (`inventory`, `forecasting`, `exchange`, `disposition`, `agent`, `illness_forecast`, `audit`). Row locking on transfers and donor batches; idempotency keys on actions.
 - `frontend/`: React 19, Vite, Tailwind 4, React Router, TanStack Query, Recharts. Pages: Overview (needs-attention and simulated-results panels, stock unlikely to be used before expiry), Illness outlook, Shortage rescue (shortages and expiring stock), Transfers, Inventory, Supply planning (stock coverage, incoming procurement, purchase drafts), Disposition, History. A slim header label marks the data as simulated.
-- **Thin auth by design:** a demo-user picker, no passwords or tokens. This is not production authentication.
+- **Thin auth by design:** a demo-user picker, no passwords or tokens, and the server trusts the `X-Demo-User` header. **This is not production authentication.** Anyone who can open a deployed copy can act as any demo user, so a public deployment must be treated as an open demo with simulated data only. Do not enter real data.
 
 ## Setup from a clean clone
 Requirements: Python 3.14 (3.12+ should work, untested), Node 20+, Docker.
@@ -97,8 +97,8 @@ Alembic is set up (`backend/alembic`, one initial revision). Verified on a scrat
 - The worker runs only while its process is running and is not deployed. The lock is a Postgres advisory lock, so it protects copies sharing one database.
 - Gemini runs are non-deterministic: the model may skip steps or make invalid tool calls; the backend rejects those.
 - Edge cases still untested: concurrent dispatch races over HTTP and the frontend (no automated tests).
-- Sign-in is a demo-user picker with no passwords. Add real sign-in before any public deployment.
-- The stock plan's long-range backtest was not run; it affects sharing only for items with a restock schedule. Respiratory illness view not built. Not deployed. Not a git repository yet.
+- **No real sign-in.** Sign-in is a demo-user picker with no passwords, and CORS allows any origin. If a public demo is deployed, it is open to anyone who has the link. Real sign-in (hashed passwords, signed tokens, server-side role and facility checks) is not built and must come before any real use.
+- The stock plan's long-range backtest was not run; it affects sharing only for items with a restock schedule. Respiratory illness view not built. Deployment status: see the live link, if any, given with the submission; the app is otherwise run locally as described above. The Inventory category and status filters and the CSV download button were not exercised in a browser.
 - Distances are straight-line, not road distance.
 
 ## More
